@@ -4,14 +4,18 @@ import java.util.Optional;
 
 import com.ctre.phoenix6.Utils;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.Pair;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.util.Pair;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
 import frc.robot.Constants;
 import frc.robot.LimelightHelpers;
 import frc.robot.utils.Global;
@@ -39,11 +43,11 @@ public class LimelightModule {
         m_isSeen = false;
     }
     public static void update(CommandSwerveDrivetrain swerve) {
-        ChassisSpeeds chassisSpeeds = swerve.getSpeeds();
+        ChassisVelocities chassisSpeeds = swerve.getSpeeds();
 
         //TODOS 考虑这里速度限制
-        if (Math.abs(chassisSpeeds.omegaRadiansPerSecond) > 4 * Math.PI
-                || Math.hypot(chassisSpeeds.vxMetersPerSecond, chassisSpeeds.vyMetersPerSecond) > 2) {
+        if (Math.abs(chassisSpeeds.omega) > 4 * Math.PI
+                || Math.hypot(chassisSpeeds.vx, chassisSpeeds.vy) > 2) {
             // 旋转速度过快或者移动速度过快都忽略
             return; 
         }
@@ -112,7 +116,8 @@ public class LimelightModule {
     // 参数minDist表示当前看到的目标距离大于这个值，则忽略此目标，负数则无效
     private static void updateOdometry(CommandSwerveDrivetrain swerve, LimelightHelpers.PoseEstimate mt2) {
         m_isSeen = true;
-        double captureTime2 = Utils.fpgaToCurrentTime(mt2.timestampSeconds);
+        // 2027 已统一时间基准，FPGA 时间即当前时间，无需再转换
+        double captureTime2 = mt2.timestampSeconds;
 
         swerve.addVisionMeasurement(mt2.pose,
                 captureTime2,

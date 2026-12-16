@@ -1,9 +1,9 @@
 package frc.robot.Library;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.RuntimeType;
-import edu.wpi.first.wpilibj.GenericHID.RumbleType;
-// import edu.wpi.first.wpilibj.XboxController;
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.system.RuntimeType;
+import org.wpilib.driverstation.GenericHID.RumbleType;
+// import org.wpilib.driverstation.XboxController;
+import org.wpilib.command2.button.CommandXboxController;
 
 public class ImprovedCommandXboxController extends CommandXboxController {
     private double axisDeadBand = 0.05;
@@ -77,16 +77,16 @@ public class ImprovedCommandXboxController extends CommandXboxController {
      *
      * @return The axis of the trigger is greater than the trigger threshold
      */
-    public boolean getLeftTrigger(){
-        return getLeftTriggerAxis() > m_triggerThreshold;
+    public boolean getLeftTriggerPressed(){
+        return getLeftTrigger() > m_triggerThreshold;
     }
     /**
      * Read the value of the right trigger (RT) button on the controller.
      *
      * @return The axis of the trigger is greater than the trigger threshold
      */
-    public boolean getRightTrigger(){
-        return getRightTriggerAxis() > m_triggerThreshold;
+    public boolean getRightTriggerPressed(){
+        return getRightTrigger() > m_triggerThreshold;
     }
     /**
      * Get the button value (starting at button 1).
@@ -105,12 +105,12 @@ public class ImprovedCommandXboxController extends CommandXboxController {
             return true;
         }
         if(button == Button.kLeftTrigger.value){
-            return getLeftTrigger();
+            return getLeftTriggerPressed();
         }
         if(button == Button.kRightTrigger.value){
-            return getRightTrigger();
+            return getRightTriggerPressed();
         }
-        return getHID().getRawButton(button);
+        return getHID().getHID().getRawButton(button);
     }
 
     public boolean getButton(Button button){
@@ -123,7 +123,7 @@ public class ImprovedCommandXboxController extends CommandXboxController {
      * @return
      */
     public boolean getButtonPressed(int button){
-        return getHID().getRawButtonPressed(button);
+        return getHID().getHID().getRawButtonPressed(button);
     }
 
     /**
@@ -135,8 +135,8 @@ public class ImprovedCommandXboxController extends CommandXboxController {
         return getButtonPressed(button.value);
     }
 
-    // public ChassisSpeeds getDesiredRelativeSpeeds(){
-    //     return new ChassisSpeeds(this.getLeftY(), this.getLeftX(), -this.getRightX() * 10.);
+    // public ChassisVelocities getDesiredRelativeSpeeds(){
+    //     return new ChassisVelocities(this.getLeftY(), this.getLeftX(), -this.getRightX() * 10.);
     // }
 
 
@@ -178,12 +178,12 @@ public class ImprovedCommandXboxController extends CommandXboxController {
 
   public void runmble(boolean isOn) {
     if (isOn) {
-        this.setRumble(RumbleType.kLeftRumble, 1);
-        this.setRumble(RumbleType.kRightRumble, 1);
+        this.getHID().setRumble(RumbleType.LEFT_RUMBLE, 1.0);
+        this.getHID().setRumble(RumbleType.RIGHT_RUMBLE, 1.0);
     }
     else {
-        this.setRumble(RumbleType.kLeftRumble, 0);
-        this.setRumble(RumbleType.kRightRumble, 0);
+        this.getHID().setRumble(RumbleType.LEFT_RUMBLE, 0.0);
+        this.getHID().setRumble(RumbleType.RIGHT_RUMBLE, 0.0);
     }
   }
 }

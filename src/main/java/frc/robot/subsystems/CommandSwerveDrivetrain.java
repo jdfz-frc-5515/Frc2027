@@ -1,6 +1,6 @@
 package frc.robot.subsystems;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import java.util.function.Supplier;
 
@@ -12,35 +12,39 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Subsystem;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.math.util.Units;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.sysid.SysIdRoutine;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import com.pathplanner.lib.path.PathPlannerPath;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import frc.robot.utils.MessageSender;
+import frc.robot.utils.SmartDashboardEx;
 import frc.robot.LimelightHelpers;
 import frc.robot.Robot;
 import frc.robot.Constants;
@@ -49,7 +53,7 @@ import frc.robot.Library.team1706.MathUtils;
 import frc.robot.Library.team1706.FieldRelativeAccel;
 import frc.robot.Library.team1706.FieldRelativeSpeed;
 import frc.robot.Library.team1706.FieldRelativeSpeed;
-import edu.wpi.first.math.MathUtil;
+import org.wpilib.math.util.MathUtil;
 
 /**
  * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -61,7 +65,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private double m_lastSimTime;
 
     /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
-    private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
+    private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.ZERO;
     /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
     private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
     /* Keep track if we've ever applied the operator perspective before or not */
@@ -73,10 +77,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private final SwerveRequest.SysIdSwerveRotation m_rotationCharacterization = new SwerveRequest.SysIdSwerveRotation();
 
     /** Swerve request to apply during robot-centric path following */
-    private final SwerveRequest.ApplyRobotSpeeds m_pathApplyRobotSpeeds = new SwerveRequest.ApplyRobotSpeeds().withDriveRequestType(DriveRequestType.Velocity);
+    private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds = new SwerveRequest.ApplyRobotVelocity().withDriveRequestType(DriveRequestType.Velocity);
 
     /** Swerve request to apply during field-centric move to Pose */
-    private static final SwerveRequest.ApplyFieldSpeeds m_moveToPoseDrive = new SwerveRequest.ApplyFieldSpeeds().withDriveRequestType(DriveRequestType.Velocity);
+    private static final SwerveRequest.ApplyFieldVelocity m_moveToPoseDrive = new SwerveRequest.ApplyFieldVelocity().withDriveRequestType(DriveRequestType.Velocity);
     
     PIDController m_translationXController, m_translationYController, m_rotationController;
     Pose2d m_targetPose2d = new Pose2d();
@@ -250,10 +254,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             AutoBuilder.configure(
                 () -> getState().Pose,   // Supplier of current robot pose
                 this::resetPose,         // Consumer for seeding pose against auto
-                () -> getState().Speeds, // Supplier of current robot speeds
-                // Consumer of ChassisSpeeds and feedforwards to drive the robot
+                () -> getState().Velocity, // Supplier of current robot speeds
+                // Consumer of ChassisVelocities and feedforwards to drive the robot
                 (speeds, feedforwards) -> setControl(
-                    m_pathApplyRobotSpeeds.withSpeeds(speeds)
+                    m_pathApplyRobotSpeeds.withVelocity(speeds)
                         .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
                         .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons())
                 ),
@@ -265,11 +269,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                 ),
                 config,
                 // Assume the path needs to be flipped for Red vs Blue, this is normally the case
-                () -> false,  // DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red,
+                () -> false,  // MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
                 this // Subsystem for requirements
             );
         } catch (Exception ex) {
-            DriverStation.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
+            DriverStationErrors.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
         }
     }
 
@@ -338,10 +342,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
          * Otherwise, only check and apply the operator perspective if the DS is disabled.
          * This ensures driving behavior doesn't change until an explicit disable event occurs during testing.
          */
-        if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
-            DriverStation.getAlliance().ifPresent(allianceColor -> {
-                setOperatorPerspectiveForward(
-                    allianceColor == Alliance.Red
+        if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
+            MatchState.getAlliance().ifPresent(allianceColor -> {
+                setOperatorForwardDirection(
+                    allianceColor == Alliance.RED
                         ? kRedAlliancePerspectiveRotation
                         : kBlueAlliancePerspectiveRotation
                 );
@@ -373,16 +377,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         return this.getState().Pose;
     }
 
-    public ChassisSpeeds getSpeeds(){
-        return this.getState().Speeds;
+    public ChassisVelocities getSpeeds(){
+        return this.getState().Velocity;
     }
 
-    public SwerveModuleState[] getModuleStates() {
-        return this.getState().ModuleStates;
+    public SwerveModuleVelocity[] getModuleStates() {
+        return this.getState().ModuleVelocities;
     }
 
-    public void driveFieldCentric(ChassisSpeeds speeds){
-        driveFieldCentric(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, speeds.omegaRadiansPerSecond);
+    public void driveFieldCentric(ChassisVelocities speeds){
+        driveFieldCentric(speeds.vx, speeds.vy, speeds.omega);
     }
 
     public void driveFieldCentric(double vx, double vy, double omegaRadsPerSec){
@@ -405,8 +409,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         return this.m_fieldRelAccel;
     }
     public void driveFieldCentric(ImprovedCommandXboxController controller){
-        SmartDashboard.putBoolean("usingAuto", usingAutoAim);
-        SmartDashboard.putNumber("LastSeenApTimeDelta", (System.currentTimeMillis() - LimelightModule.LastSeenAPTime) /1000);
+        SmartDashboardEx.putBoolean("usingAuto", usingAutoAim);
+        SmartDashboardEx.putNumber("LastSeenApTimeDelta", (System.currentTimeMillis() - LimelightModule.LastSeenAPTime) /1000);
         if(!usingAutoAim){
             driveFieldCentric(
                 -MathUtils.signedPow(MathUtil.applyDeadband(controller.getLeftY(), 0.1), 1.3) * manual_MaxSpeed * driveSpeedScale,
@@ -418,8 +422,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             // 自动瞄准模式
             double currentHeading = getPose().getRotation().getRadians();
             double omega = m_rotationController.calculate(currentHeading, desiredHeading);
-            SmartDashboard.putNumber("currentHeading(degrees)", Math.toDegrees(currentHeading));
-            SmartDashboard.putNumber("desiredHeading(degrees)", Math.toDegrees(desiredHeading));
+            SmartDashboardEx.putNumber("currentHeading(degrees)", Math.toDegrees(currentHeading));
+            SmartDashboardEx.putNumber("desiredHeading(degrees)", Math.toDegrees(desiredHeading));
             driveFieldCentric(
                 -MathUtils.signedPow(MathUtil.applyDeadband(controller.getLeftY(), 0.1), 1.3) * manual_MaxSpeed,
                 -MathUtils.signedPow(MathUtil.applyDeadband(controller.getLeftX(), 0.1), 1.3) * manual_MaxSpeed,
@@ -462,7 +466,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
     
     /** Caution this would reset your targetPose to this pose */
-    public ChassisSpeeds getAutoMoveToPoseSpeeds(Pose2d pose){
+    public ChassisVelocities getAutoMoveToPoseSpeeds(Pose2d pose){
         m_targetPose2d = pose;
         Pose2d currentPose = getPose();
         m_rotationController.setSetpoint(pose.getRotation().getRadians());
@@ -474,11 +478,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         double targetTranslationYVelocity = m_translationYController.calculate(currentPose.getY());
 
         return optimizeMoveToSpeeds(optimizeMoveToSpeeds(
-            new ChassisSpeeds(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity)
+            new ChassisVelocities(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity)
         ));
     }
 
-    public ChassisSpeeds getAutoMoveToPoseSpeeds(Pose2d pose, double maxMoveToSpeed){
+    public ChassisVelocities getAutoMoveToPoseSpeeds(Pose2d pose, double maxMoveToSpeed){
         m_targetPose2d = pose;
         Pose2d currentPose = getPose();
         m_rotationController.setSetpoint(pose.getRotation().getRadians());
@@ -490,7 +494,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         double targetTranslationYVelocity = m_translationYController.calculate(currentPose.getY());
 
         return optimizeMoveToSpeeds(optimizeMoveToSpeeds(
-            new ChassisSpeeds(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity), maxMoveToSpeed
+            new ChassisVelocities(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity), maxMoveToSpeed
         ));
     }
 
@@ -516,68 +520,68 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
     public Command autoMoveToPoseCommand(Pose2d pose){
-        return this.applyRequest(() -> m_moveToPoseDrive.withSpeeds(getAutoMoveToPoseSpeeds(pose)));
+        return this.applyRequest(() -> m_moveToPoseDrive.withVelocity(getAutoMoveToPoseSpeeds(pose)));
     }
 
     public void autoMoveToPose(Pose2d pose){
 
-        this.setControl(m_moveToPoseDrive.withSpeeds(getAutoMoveToPoseSpeeds(pose)));
+        this.setControl(m_moveToPoseDrive.withVelocity(getAutoMoveToPoseSpeeds(pose)));
     }
 
     public void autoMoveToPose(Pose2d pose, double maxSpeed) {
-        this.setControl(m_moveToPoseDrive.withSpeeds(getAutoMoveToPoseSpeeds(pose, maxSpeed)));
+        this.setControl(m_moveToPoseDrive.withVelocity(getAutoMoveToPoseSpeeds(pose, maxSpeed)));
     }
 
     public void setFieldCentric() {
         // getPose().getRotation().getDegrees();
-        setOperatorPerspectiveForward(getPose().getRotation());
+        setOperatorForwardDirection(getPose().getRotation());
     }
 
-    private ChassisSpeeds optimizeMoveToSpeeds(ChassisSpeeds speeds) {
-        ChassisSpeeds optimizedSpd = speeds;
+    private ChassisVelocities optimizeMoveToSpeeds(ChassisVelocities speeds) {
+        ChassisVelocities optimizedSpd = speeds;
 
         //If too small, apply deadband;
-        // optimizedSpd.vxMetersPerSecond = MathUtil.applyDeadband(optimizedSpd.vxMetersPerSecond, AutoConstants.moveToVelocityDeadband, 1e6);
-        // optimizedSpd.vyMetersPerSecond = MathUtil.applyDeadband(optimizedSpd.vyMetersPerSecond, AutoConstants.moveToVelocityDeadband, 1e6);
-        // optimizedSpd.omegaRadiansPerSecond = MathUtil.applyDeadband(optimizedSpd.omegaRadiansPerSecond, AutoConstants.moveToAnguVeloDeadband, 1e6);
+        // optimizedSpd.vx = MathUtil.applyDeadband(optimizedSpd.vx, AutoConstants.moveToVelocityDeadband, 1e6);
+        // optimizedSpd.vy = MathUtil.applyDeadband(optimizedSpd.vy, AutoConstants.moveToVelocityDeadband, 1e6);
+        // optimizedSpd.omega = MathUtil.applyDeadband(optimizedSpd.omega, AutoConstants.moveToAnguVeloDeadband, 1e6);
 
         //if too big, apply limit;
-        if(Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond) > Constants.AutoConstants.maxMoveToSpeed) {
-            optimizedSpd = optimizedSpd.times(Constants.AutoConstants.maxMoveToSpeed / Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond));
+        if(Math.hypot(speeds.vx, speeds.vy) > Constants.AutoConstants.maxMoveToSpeed) {
+            optimizedSpd = optimizedSpd.times(Constants.AutoConstants.maxMoveToSpeed / Math.hypot(speeds.vx, speeds.vy));
         }
-        if(Math.abs(speeds.omegaRadiansPerSecond) > Constants.AutoConstants.maxMoveToAngularVelocity) {
-            optimizedSpd.omegaRadiansPerSecond = Math.copySign(Constants.AutoConstants.maxMoveToAngularVelocity, speeds.omegaRadiansPerSecond);
+        if(Math.abs(speeds.omega) > Constants.AutoConstants.maxMoveToAngularVelocity) {
+            optimizedSpd.omega = Math.copySign(Constants.AutoConstants.maxMoveToAngularVelocity, speeds.omega);
         }
         return optimizedSpd;
     }
 
 
-    private ChassisSpeeds optimizeMoveToSpeeds(ChassisSpeeds speeds, double maxMoveToSpeed) {
-        ChassisSpeeds optimizedSpd = speeds;
+    private ChassisVelocities optimizeMoveToSpeeds(ChassisVelocities speeds, double maxMoveToSpeed) {
+        ChassisVelocities optimizedSpd = speeds;
 
         //If too small, apply deadband;
-        // optimizedSpd.vxMetersPerSecond = MathUtil.applyDeadband(optimizedSpd.vxMetersPerSecond, AutoConstants.moveToVelocityDeadband, 1e6);
-        // optimizedSpd.vyMetersPerSecond = MathUtil.applyDeadband(optimizedSpd.vyMetersPerSecond, AutoConstants.moveToVelocityDeadband, 1e6);
-        // optimizedSpd.omegaRadiansPerSecond = MathUtil.applyDeadband(optimizedSpd.omegaRadiansPerSecond, AutoConstants.moveToAnguVeloDeadband, 1e6);
+        // optimizedSpd.vx = MathUtil.applyDeadband(optimizedSpd.vx, AutoConstants.moveToVelocityDeadband, 1e6);
+        // optimizedSpd.vy = MathUtil.applyDeadband(optimizedSpd.vy, AutoConstants.moveToVelocityDeadband, 1e6);
+        // optimizedSpd.omega = MathUtil.applyDeadband(optimizedSpd.omega, AutoConstants.moveToAnguVeloDeadband, 1e6);
 
         //if too big, apply limit;
-        if(Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond) > maxMoveToSpeed) {
-            optimizedSpd = optimizedSpd.times(maxMoveToSpeed / Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond));
+        if(Math.hypot(speeds.vx, speeds.vy) > maxMoveToSpeed) {
+            optimizedSpd = optimizedSpd.times(maxMoveToSpeed / Math.hypot(speeds.vx, speeds.vy));
         }
-        if(Math.abs(speeds.omegaRadiansPerSecond) > Constants.AutoConstants.maxMoveToAngularVelocity) {
-            optimizedSpd.omegaRadiansPerSecond = Math.copySign(Constants.AutoConstants.maxMoveToAngularVelocity, speeds.omegaRadiansPerSecond);
+        if(Math.abs(speeds.omega) > Constants.AutoConstants.maxMoveToAngularVelocity) {
+            optimizedSpd.omega = Math.copySign(Constants.AutoConstants.maxMoveToAngularVelocity, speeds.omega);
         }
         return optimizedSpd;
     }
 
     /** Caution this would reset your targetPose to this pose */
-    public ChassisSpeeds getHybridMoveToPoseSpeeds(Pose2d pose, ImprovedCommandXboxController driverController, double translationAdjustmentRange, double rotationAdjustmentRangeDegs){
+    public ChassisVelocities getHybridMoveToPoseSpeeds(Pose2d pose, ImprovedCommandXboxController driverController, double translationAdjustmentRange, double rotationAdjustmentRangeDegs){
         Pose2d currentPose = getPose();
 
         //Hybrid Control, read the lines carefully before you tune it
         Transform2d adjustment = new Transform2d(
-            driverController.getLeftY()*translationAdjustmentRange * (DriverStation.getAlliance().get().equals(Alliance.Blue)? 1. : -1.), 
-            driverController.getLeftX()*translationAdjustmentRange * (DriverStation.getAlliance().get().equals(Alliance.Blue)? 1. : -1.),
+            driverController.getLeftY()*translationAdjustmentRange * (MatchState.getAlliance().get().equals(Alliance.BLUE)? 1. : -1.), 
+            driverController.getLeftX()*translationAdjustmentRange * (MatchState.getAlliance().get().equals(Alliance.BLUE)? 1. : -1.),
             Rotation2d.fromDegrees(-driverController.getRightX()*rotationAdjustmentRangeDegs)
         );
         pose = pose.plus(adjustment);
@@ -604,16 +608,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         // SmartDashboardEx.putNumber("targetAngularVeloUnoptimized", targetAngularVelocity);
 
         return optimizeMoveToSpeeds(
-            new ChassisSpeeds(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity)
+            new ChassisVelocities(targetTranslationXVelocity, targetTranslationYVelocity, targetAngularVelocity)
         );
     }
 
     public Command hybridMoveToPoseCommand(Supplier<Pose2d> pose, ImprovedCommandXboxController driverController, double translationAdjustmentRange, double rotationAdjustmentRangeDegs) { 
-        return this.applyRequest(() -> m_moveToPoseDrive.withSpeeds(getHybridMoveToPoseSpeeds(pose.get(), driverController, translationAdjustmentRange, rotationAdjustmentRangeDegs)));
+        return this.applyRequest(() -> m_moveToPoseDrive.withVelocity(getHybridMoveToPoseSpeeds(pose.get(), driverController, translationAdjustmentRange, rotationAdjustmentRangeDegs)));
     }
 
     public void hybridMoveToPose(Pose2d pose, ImprovedCommandXboxController driverController, double translationAdjustmentRange, double rotationAdjustmentRangeDegs) {
-        this.setControl(m_moveToPoseDrive.withSpeeds(getHybridMoveToPoseSpeeds(pose, driverController, translationAdjustmentRange, rotationAdjustmentRangeDegs)));
+        this.setControl(m_moveToPoseDrive.withVelocity(getHybridMoveToPoseSpeeds(pose, driverController, translationAdjustmentRange, rotationAdjustmentRangeDegs)));
     }
 
     public PathPlannerPath generateChoreoPath(String pathName){
@@ -660,14 +664,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     //     Pose2d res = new Pose2d(t, r);
 
-    //     if(DriverStation.getAlliance().get() == Alliance.Red){
+    //     if(MatchState.getAlliance().get() == Alliance.RED){
     //         // t = t.rotateAround(FieldConstants.FieldCenter, Rotation2d.fromDegrees(180));
     //         // r = r.plus(Rotation2d.fromDegrees(180));
     //         res = FieldConstants.rotateAroundCenter(res, FieldConstants.FieldCenter, Rotation2d.k180deg);
     //     }
 
     //     if(res == null){
-    //         DriverStation.reportWarning("1111111111111111111", false);
+    //         DriverStationErrors.reportWarning("1111111111111111111", false);
     //     }
 
     //     return res;
@@ -675,12 +679,12 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     // public Translation2d getToReefCentreTranslation(){
     //     // Translation2d t = FieldConstants.BlueReefCenterPos.minus(getPose().getTranslation());
-    //     // if(DriverStation.getAlliance().get() == Alliance.Red){
+    //     // if(MatchState.getAlliance().get() == Alliance.RED){
     //     //     t.rotateBy(new Rotation2d(Math.PI));
     //     // }
     //     // return t;
 
-    //     return DriverStation.getAlliance().get() == Alliance.Blue?
+    //     return MatchState.getAlliance().get() == Alliance.BLUE?
     //         FieldConstants.BlueReefCenterPos.minus(getPose().getTranslation()) :
     //         FieldConstants.BlueReefCenterPos.rotateAround(FieldConstants.FieldCenter, Rotation2d.k180deg).minus(getPose().getTranslation())
     //     ;
@@ -728,7 +732,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     // }
 
     // public Pose2d generateStationPose(){
-    //     if (DriverStation.getAlliance().get() == Alliance.Red){
+    //     if (MatchState.getAlliance().get() == Alliance.RED){
     //         return FieldConstants.rotateAroundCenter(
     //             generateStationPose(FieldConstants.rotateAroundCenter(getPose(), FieldConstants.FieldCenter, Rotation2d.k180deg)),
     //             FieldConstants.FieldCenter,
@@ -740,7 +744,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     // public int generateReefIndex(){
     //     Translation2d t = getToReefCentreTranslation();
-    //     if(DriverStation.getAlliance().get() == Alliance.Red){
+    //     if(MatchState.getAlliance().get() == Alliance.RED){
     //         t.rotateBy(new Rotation2d(Math.PI));
     //     }
     //     double angle = t.getAngle().getDegrees();

@@ -1,7 +1,7 @@
 package frc.robot.Library.team1706;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 
 public class FieldRelativeSpeed {
     public double vx;
@@ -36,10 +36,10 @@ public class FieldRelativeSpeed {
         this.omega = omega;
     }
 
-    public FieldRelativeSpeed(ChassisSpeeds chassisSpeed, Rotation2d gyro) {
-        this(chassisSpeed.vxMetersPerSecond * gyro.getCos() - chassisSpeed.vyMetersPerSecond * gyro.getSin(),
-                chassisSpeed.vyMetersPerSecond * gyro.getCos() + chassisSpeed.vxMetersPerSecond * gyro.getSin(),
-                chassisSpeed.omegaRadiansPerSecond);
+    public FieldRelativeSpeed(ChassisVelocities chassisSpeed, Rotation2d gyro) {
+        this(chassisSpeed.vx * gyro.getCos() - chassisSpeed.vy * gyro.getSin(),
+                chassisSpeed.vy * gyro.getCos() + chassisSpeed.vx * gyro.getSin(),
+                chassisSpeed.omega);
     }
 
     public FieldRelativeSpeed() {

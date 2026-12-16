@@ -2,25 +2,25 @@ package frc.robot;
 
 import com.pathplanner.lib.path.PathConstraints;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.util.Units;
+import org.wpilib.driverstation.Alliance;
 import frc.robot.utils.Models.AprilTagCoordinate;
 
 import java.util.Arrays;
 import java.util.List;
 
 public class Constants {
-    public static Alliance alliance = Alliance.Red;
+    public static Alliance alliance = Alliance.RED;
 
     // 填入 src/main/deploy/pathplanner/autos 下的自动名，留空则无自动
     public static String auto_path = "";
 
     public static Pose2d auto_start_pos =
         new Pose2d(new Translation2d(0, 0),
-            Rotation2d.fromDegrees(alliance == Alliance.Red ? 0 : 180));
+            Rotation2d.fromDegrees(alliance == Alliance.RED ? 0 : 180));
 
     public static String LIME_LIGHT_ARPIL_TAG_NAME_RIGHT = "limelight-right";
     public static String LIME_LIGHT_ARPIL_TAG_NAME_LEFT = "limelight-left";

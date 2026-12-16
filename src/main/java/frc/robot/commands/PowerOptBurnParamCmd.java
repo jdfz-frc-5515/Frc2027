@@ -10,7 +10,7 @@ package frc.robot.commands;
 import java.util.Collections;
 import java.util.List;
 
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.command2.Command;
 import frc.robot.generated.TunerConstants;
 
 import com.ctre.phoenix6.configs.Slot0Configs;

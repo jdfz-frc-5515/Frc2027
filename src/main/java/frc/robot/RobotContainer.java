@@ -4,7 +4,7 @@
 
 package frc.robot;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,17 +15,17 @@ import com.pathplanner.lib.commands.FollowPathCommand;
 import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.events.EventTrigger;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructArrayPublisher;
-import edu.wpi.first.networktables.StructPublisher;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StructArrayPublisher;
+import org.wpilib.networktables.StructPublisher;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.button.RobotModeTriggers;
+import org.wpilib.command2.button.Trigger;
 import frc.robot.Library.ImprovedCommandXboxController;
 import frc.robot.commands.WaitLLCmd;
 import frc.robot.commands.fineTuneDrivetrainCmd;
@@ -42,7 +42,7 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
-    private StructArrayPublisher<SwerveModuleState> swerveStatePublisher;
+    private StructArrayPublisher<SwerveModuleVelocity> swerveStatePublisher;
 
     public static final ImprovedCommandXboxController m_driverController = new ImprovedCommandXboxController(0);
 
@@ -89,7 +89,7 @@ public class RobotContainer {
         CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand());
 
         swerveStatePublisher = NetworkTableInstance.getDefault()
-            .getStructArrayTopic("/MyStates", SwerveModuleState.struct).publish();
+            .getStructArrayTopic("/MyStates", SwerveModuleVelocity.struct).publish();
 
         drivetrain.setDefaultCommand(
             drivetrain.run(() -> drivetrain.driveFieldCentric(m_driverController))
@@ -104,7 +104,7 @@ public class RobotContainer {
 
         // setHeading here for auto 
         double headingAngle = HEADING_BLUE;  // HEADING_RED or HEADING_BLUE;
-        if (Constants.alliance == Alliance.Red) {
+        if (Constants.alliance == Alliance.RED) {
             headingAngle = HEADING_RED;
         }
 
@@ -121,16 +121,16 @@ public class RobotContainer {
     private void configureDriver1Bindings() throws Exception {
         // reset the field-centric heading on back button press
         // 设头
-        m_driverController.back().onTrue(drivetrain.runOnce(() -> drivetrain.setFieldCentric()));
+        m_driverController.view().onTrue(drivetrain.runOnce(() -> drivetrain.setFieldCentric()));
 
         // 机器移动微调，前后左右平移
-        m_driverController.povUp().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 0));
-        m_driverController.povLeft().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 1));
-        m_driverController.povDown().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 2));
-        m_driverController.povRight().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 3));
+        m_driverController.dpadUp().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 0));
+        m_driverController.dpadLeft().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 1));
+        m_driverController.dpadDown().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 2));
+        m_driverController.dpadRight().whileTrue(new fineTuneDrivetrainCmd(drivetrain, 3));
 
         // 用视觉重新校准陀螺仪零位
-        m_driverController.start().onTrue(new InstantCommand(()-> {
+        m_driverController.menu().onTrue(new InstantCommand(()-> {
             drivetrain.reseedGyroByVision();
         }));
     }

@@ -11,7 +11,7 @@ import com.ctre.phoenix6.controls.VelocityDutyCycle;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.command2.Command;
 
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -55,7 +55,7 @@ public class DriveMotorTest extends Command {
         
         motors = new TalonFX[DEVICE_IDS.length];
         for (int i = 0; i < DEVICE_IDS.length; i++) {
-            motors[i] = new TalonFX(DEVICE_IDS[i]);
+            motors[i] = new TalonFX(DEVICE_IDS[i], new com.ctre.phoenix6.CANBus());
         }
     }
     

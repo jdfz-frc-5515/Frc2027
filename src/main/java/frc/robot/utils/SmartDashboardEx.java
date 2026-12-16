@@ -12,10 +12,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import edu.wpi.first.util.sendable.Sendable;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.system.Timer;
+import org.wpilib.telemetry.Telemetry;
 
 public class SmartDashboardEx {
         // 内部类，用于存储单个记录（时间戳和值）
@@ -49,7 +48,7 @@ public class SmartDashboardEx {
         }
         
         // 添加新记录（带当前时间戳）
-        entries.add(new RecordEntry(Timer.getFPGATimestamp(), value));
+        entries.add(new RecordEntry(Timer.getTimestamp(), value));
     }
 
     // 导出所有记录（按时间戳排序，每行格式：时间戳 key value）
@@ -132,36 +131,28 @@ public class SmartDashboardEx {
         return putNumber(key, value, false, false);
     }
 
-    public static void putData(String key, Sendable value) {
-        putData(key, value, false, false);
-    }
-
     public static boolean putBooleanSDOnly(String key, boolean value) {
         if (!useFileLog) {
-            return SmartDashboard.putBoolean(key, value);
+            Telemetry.log(key, value);
+            return true;
         }
         return false;
     }
 
     public static boolean putStringSDOnly(String key, String value) {
         if (!useFileLog) {
-            return SmartDashboard.putString(key, value);
+            Telemetry.log(key, value);
+            return true;
         }
         return false;
     }
 
     public static boolean putNumberSDOnly(String key, double value) {
         if (!useFileLog) {
-            return SmartDashboard.putNumber(key, value);
+            Telemetry.log(key, value);
+            return true;
         }
         return false;
-    }
-
-    public static void putDataSDOnly(String key, Sendable value) {
-        if (!useFileLog) {
-            SmartDashboard.putData(key, value);
-            return;
-        }
     }
 
     public static boolean putBoolean(String key, boolean value, boolean allowDuplicate, boolean forceUseSmartDashboard) {
@@ -173,7 +164,8 @@ public class SmartDashboardEx {
             }
         }
 
-        return SmartDashboard.putBoolean(key, value);
+        Telemetry.log(key, value);
+        return true;
     }
 
     public static boolean putString(String key, String value, boolean allowDuplicate, boolean forceUseSmartDashboard) {
@@ -184,7 +176,8 @@ public class SmartDashboardEx {
             }
         }
 
-        return SmartDashboard.putString(key, value);
+        Telemetry.log(key, value);
+        return true;
     }
 
     public static boolean putNumber(String key, double value, boolean allowDuplicate, boolean forceUseSmartDashboard) {
@@ -195,18 +188,7 @@ public class SmartDashboardEx {
             }
         }
 
-        return SmartDashboard.putNumber(key, value);
-
-    }
-
-    public static void putData(String key, Sendable value, boolean allowDuplicate, boolean forceUseSmartDashboard) {
-        if (useFileLog) {
-            writeToFile(key, value.toString(), allowDuplicate);
-            if (!forceUseSmartDashboard) {
-                return;
-            }
-        }
-
-        SmartDashboard.putData(key, value);
+        Telemetry.log(key, value);
+        return true;
     }
 }

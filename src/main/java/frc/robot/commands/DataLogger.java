@@ -7,12 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.system.Notifier;
+import org.wpilib.command2.Command;
 
 /**
  * 为PIDSVA整定记录电机实时速度
@@ -44,7 +45,7 @@ public class DataLogger extends Command {
         velocityData = new ArrayList[motorCount];
         
         for (int i = 0; i < motorCount; i++) {
-            motors[i] = new TalonFX(DEVICE_IDS[i]);
+            motors[i] = new TalonFX(DEVICE_IDS[i], new CANBus());
             velocitySignals[i] = motors[i].getVelocity();
             velocityData[i] = new ArrayList<>();
             

@@ -1,6 +1,6 @@
 package frc.robot.Library;
 
-import edu.wpi.first.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation2d;
 
 public class MUtils {
     /**

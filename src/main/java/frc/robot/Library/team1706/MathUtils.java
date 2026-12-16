@@ -1,6 +1,6 @@
 package frc.robot.Library.team1706;
 
-import edu.wpi.first.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation2d;
 import frc.robot.Constants.*;
 
 /**
