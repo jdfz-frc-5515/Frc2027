@@ -11,7 +11,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 /** An example command that uses an example subsystem. */
 public class fineTuneDrivetrainCmd extends Command {
     private final CommandSwerveDrivetrain m_subsystem;
-    private int direction;
+    private int direction = -1;
 
     // direction: 0 up 1 left 2 down 3 right
     public fineTuneDrivetrainCmd(CommandSwerveDrivetrain subsystem, int povDirection) {
@@ -62,6 +62,9 @@ public class fineTuneDrivetrainCmd extends Command {
     // Called once the command ends or is interrupted.
     @Override
     public void end(boolean interrupted) {
+        // 松键后命令会被取消，这里必须显式刹停：
+        // 否则底盘会一直沿用最后一次 setControl 的请求继续运动
+        m_subsystem.customStopMoving(true);
     }
 
     // Returns true when the command should end.

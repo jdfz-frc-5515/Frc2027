@@ -547,8 +547,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (!doIt) {
             return;
         }
-        SwerveRequest.RobotCentric request = new SwerveRequest.RobotCentric();
-        request = request.withVelocityX(0).withVelocityY(0).withRotationalRate(0);
+        // 用刹车请求（四个轮子内八）替换残留的速度请求，确保命令结束后底盘真正停住
+        SwerveRequest.SwerveDriveBrake request = new SwerveRequest.SwerveDriveBrake();
         this.setControl(request);
     }
 

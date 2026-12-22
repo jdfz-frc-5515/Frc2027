@@ -92,6 +92,8 @@ public class RobotContainer {
         swerveStatePublisher = NetworkTableInstance.getDefault()
             .getStructArrayTopic("/MyStates", SwerveModuleVelocity.struct).publish();
 
+        // 默认命令兜底：没有其它命令占用底盘时，回到摇杆操控；摇杆回中即为停止，
+        // 这样任何命令结束/被中断后都不会残留上一次的速度请求。
         drivetrain.setDefaultCommand(
             drivetrain.run(() -> drivetrain.driveFieldCentric(m_driverController))
         );
