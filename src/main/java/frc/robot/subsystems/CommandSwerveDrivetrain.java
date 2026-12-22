@@ -159,8 +159,41 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         )
     );
 
-    /* The SysId routine to test */
-    private SysIdRoutine m_sysIdRoutineToApply = m_sysIdRoutineTranslation;
+    /** 手柄可以在场上切换的表征对象，避免每换一次测试就重新部署代码 */
+    public enum SysIdTarget {
+        /** 整定驱动电机（快速/慢速档的 kS、kV、kA） */
+        TRANSLATION,
+        /** 整定转向电机的 PID */
+        STEER,
+        /** 整定 FieldCentricFacingAngle 的 HeadingController */
+        ROTATION,
+    }
+
+    /** 当前通过手柄选中的表征对象 */
+    private SysIdTarget m_sysIdTarget = SysIdTarget.TRANSLATION;
+
+    public SysIdTarget getSysIdTarget() {
+        return m_sysIdTarget;
+    }
+
+    public void setSysIdTarget(SysIdTarget target) {
+        m_sysIdTarget = target;
+    }
+
+    /** 按 TRANSLATION -> STEER -> ROTATION -> TRANSLATION 循环切换表征对象 */
+    public SysIdTarget cycleSysIdTarget() {
+        SysIdTarget[] targets = SysIdTarget.values();
+        m_sysIdTarget = targets[(m_sysIdTarget.ordinal() + 1) % targets.length];
+        return m_sysIdTarget;
+    }
+
+    private SysIdRoutine routineFor(SysIdTarget target) {
+        return switch (target) {
+            case TRANSLATION -> m_sysIdRoutineTranslation;
+            case STEER -> m_sysIdRoutineSteer;
+            case ROTATION -> m_sysIdRoutineRotation;
+        };
+    }
 
     /**
      * Constructs a CTRE SwerveDrivetrain using the specified constants.
@@ -310,24 +343,24 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     /**
      * Runs the SysId Quasistatic test in the given direction for the routine
-     * specified by {@link #m_sysIdRoutineToApply}.
+     * specified by {@link #getSysIdTarget()}.
      *
      * @param direction Direction of the SysId Quasistatic test
      * @return Command to run
      */
     public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {
-        return m_sysIdRoutineToApply.quasistatic(direction);
+        return routineFor(m_sysIdTarget).quasistatic(direction);
     }
 
     /**
      * Runs the SysId Dynamic test in the given direction for the routine
-     * specified by {@link #m_sysIdRoutineToApply}.
+     * specified by {@link #getSysIdTarget()}.
      *
      * @param direction Direction of the SysId Dynamic test
      * @return Command to run
      */
     public Command sysIdDynamic(SysIdRoutine.Direction direction) {
-        return m_sysIdRoutineToApply.dynamic(direction);
+        return routineFor(m_sysIdTarget).dynamic(direction);
     }
 
     @Override
